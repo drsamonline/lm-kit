@@ -5,6 +5,24 @@ Newest first. Every entry says what changed and what it cost.
 Versions 0.3.0 to 0.6.0 are recorded here and were never tagged; the first two were. v0.7.0 is the
 first tag since v0.2.0 and it covers everything in between.
 
+## Unreleased
+
+**The loop ran against the live fleet, unattended.** Thirty-four repositories changed in a day and
+one is new (`INDIA`, three.js monuments — not a corpus source). Re-cloning the ten sources that feed
+the corpora and re-harvesting found one model out of nine drifted:
+
+```
+same     act  book  file  forge  materia  rep  tutor  verse
+DRIFTED  audit    09d43f7cefb2 -> bde3d5da8747
+```
+
+`audit` draws from `forge` and `knowledge`, both of which changed. It was rebuilt, gated and
+published as v1 in the registry — 503,160 pairs now against 503,159.
+
+The other eight were unchanged, including `forge` even though KILN moved to v1.3.2: the specs are
+stable, so the pairs they yield are too. That is the drift check doing its job in both directions —
+flagging what moved and staying quiet about what did not.
+
 ## 0.7.0 — 21 November 2026
 
 **The scorer was punishing the model.** `lm-eval.py` capped generation at 96 tokens; a better-trained
