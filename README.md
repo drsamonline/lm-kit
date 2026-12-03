@@ -2,6 +2,12 @@
 
 # lm-kit
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="lm-kit — Small, schema-locked language models for the fleet — harvest the corpus, train a tiny transformer, export int8, ship it beside the app. Standard library only, no network, no key." width="100%">
+</p>
+<!-- visual:end -->
+
 ![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-2e7d32)
 ![Python](https://img.shields.io/badge/python-3.8%2B-3776ab)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
