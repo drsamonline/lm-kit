@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-22",
+ "generated": "2026-12-10",
  "models": {
   "act": {
    "licence_skips": 0,
@@ -26,12 +26,12 @@
   },
   "audit": {
    "licence_skips": 0,
-   "pairs": 20,
+   "pairs": 21,
    "skip_examples": [],
    "skip_reasons": [],
    "sources": {
     "forge": 17,
-    "knowledge": 3
+    "knowledge": 4
    },
    "splits": {
     "eval": {
@@ -40,9 +40,9 @@
      "sha256": "fc3d21675e83cf053a107bff0998806f3942ca6492490cc21928dd9b375d01f6"
     },
     "train": {
-     "bytes": 19311,
-     "pairs": 18,
-     "sha256": "bde3d5da8747c552942f9256732f565327edc47d084475d94c4237f1b3448582"
+     "bytes": 19707,
+     "pairs": 19,
+     "sha256": "b41830f3dd12d37acf6a35a93be4a0fc67ee41b05112119fef4d8dd3ae2713fe"
     }
    }
   },

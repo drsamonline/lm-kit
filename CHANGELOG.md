@@ -7,6 +7,23 @@ first tag since v0.2.0 and it covers everything in between.
 
 ## Unreleased
 
+**The corpus is current with its ten sources; the newest 55 repositories feed nothing.** All ten
+sources were re-cloned and re-harvested on 10 December. Eight of nine models came back
+byte-identical, which is the point: a repository can be pushed to without the data a model reads
+moving. One drifted —
+
+```
+same     act  book  file  forge  materia  rep  tutor  verse
+DRIFTED  audit    20 pairs -> 21    (knowledge 3 -> 4, forge 17)
+```
+
+`models/corpus-manifest.json` now records 503,161 pairs across nine models. `docs/KAGGLE.md` gains
+the table of which repository feeds which model, and why the December cohort of ~55 new repositories
+changes none of them: their JSON is `package.json`, JSON Schema and app state, not training pairs.
+Two exceptions are named there rather than wired in — `Samhati`'s 1,610-entry skills index, which is
+the shape `act` already learns from, and `abhilekh`'s NABH standards. Both need an extractor, which
+is a design change and not a rebuild.
+
 **The trainer could not see a GPU, and the compute figure was a placeholder.** `--device` did not
 exist: the model, the batches and the RoPE buffers were all built on the CPU, so a rented GPU sat
 idle beside a working training loop. It exists now, with `--amp` for fp16 on CUDA, `--ckpt-every`

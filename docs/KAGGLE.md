@@ -88,6 +88,55 @@ worth training first.
 A Kaggle notebook is public by default, and this one clones your corpus and writes model weights into
 its output. Set **Visibility → Private** before the first run.
 
+## Why a new repository does not change a model
+
+The corpus does not read the fleet. It reads ten named repositories, and one specific file inside
+each. Adding a repository — even a good one — changes nothing until an extractor exists that knows
+what to take from it.
+
+| Repository | Feeds | What is read |
+|---|---|---|
+| `homoeopathic-materia-medica-repertory-json` | `rep`, `book`, `materia` | 359,432 pairs, the bulk of the corpus |
+| `app-poets-studio` | `verse` | `docs/play/dict.js`, 133,309 pairs |
+| `TOOLWORKS` | `act`, `file` | `data/catalogue.json` |
+| `app-endpoints` | `act` | `data/apis.json` |
+| `pico` | `act` | 56 pairs |
+| `corpus-extendum` | `book` | `data/catalog.json` |
+| `KILN` | `forge` | `catalogue/` and `specs/` |
+| `knowledge` | `audit` | `index.json` |
+| `forge` | `audit` | `LEARNINGS.md` |
+| `ntet-homoeopathy-cbt` | `tutor` | `data/` |
+
+Everything else in the fleet is context, not training data. That is deliberate: the harvester takes
+real records with their provenance, and never paraphrases, so a file it does not understand is a
+file it does not read.
+
+So the question "are the models training on the latest repositories" has two different answers.
+
+**Is the corpus current with its sources?** Check it, do not assume:
+
+```bash
+python3 tools/corpus-drift.py --root ../src
+```
+
+On 10 December 2026, with all ten sources freshly cloned, eight of nine models came back
+byte-identical and `audit` had moved 20 → 21 pairs, because `forge` and `knowledge` had changed.
+Pushing to a repository is not the same as changing the data a model reads.
+
+**Should the new repositories feed a model?** That is a new extractor, not a re-run. The December
+cohort — about 55 repositories — is apps, games, browsers and tooling. Of the seven I opened, their
+JSON is `package.json`, JSON Schema and app state, not training pairs. Two are worth a decision
+rather than a shrug:
+
+- `Samhati/samhati/data/index.json` — a skills index, 1,610 entries of `id`, `name`, `category`,
+  `description`, `tags`. That is the shape `act` and `forge` already learn from, and it is the
+  largest unclaimed corpus in the fleet.
+- `abhilekh/STATE.json` — a `standards` array of NABH and AYUSH accreditation standards. Real
+  domain data, but no model in the family wants it yet.
+
+Neither is wired in. Adding one is a design change — a new extractor and a new model in the family —
+not a rebuild.
+
 ## Quota discipline
 
 - Turn the accelerator off while editing; turn it on for the training cell.
