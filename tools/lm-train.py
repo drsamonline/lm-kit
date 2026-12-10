@@ -307,6 +307,20 @@ def lr_at(step, total, base, warm=50):
     return base * (0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * p)))
 
 
+def pick_device(requested):
+    """--device auto is cuda when there is one, cpu otherwise.
+
+    Until this existed the trainer only ever built CPU tensors: the model, the batches and the
+    RoPE buffers all lived on the host, so a rented GPU sat idle beside a working training loop.
+    """
+    requested = (requested or "auto").lower()
+    if requested == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if requested == "cuda" and not torch.cuda.is_available():
+        sys.exit("--device cuda was asked for, but torch.cuda.is_available() is False")
+    return torch.device(requested)
+
+
 def train(args):
     tok = make_tokenizer(args)
     V = tok.vocab_size()
@@ -319,14 +333,30 @@ def train(args):
     print("train blocks %d  eval blocks %d  tokens/block %d  loaded in %.1fs (%.0f MB)"
           % (ntr, nev or 0, args.seq, time.time() - t0, ids.nbytes / 1e6))
 
-    model = TinyLM(V, args.dim, args.layers, args.heads, args.ff, args.seq)
+    device = pick_device(getattr(args, "device", "auto"))
+    model = TinyLM(V, args.dim, args.layers, args.heads, args.ff, args.seq).to(device)
+    # a session that dies at hour eleven of a twelve-hour cap should cost the last checkpoint, not
+    # the run. card.json and ckpt.json are both read on resume; whichever is further along wins.
+    prior_steps = 0
+    for name in ("card.json", "ckpt.json"):
+        p = os.path.join(args.out, name)
+        if args.resume and os.path.exists(p):
+            try:
+                prior_steps = max(prior_steps, int(json.load(open(p)).get("steps", 0)))
+            except (ValueError, TypeError):
+                pass
+    if device.type == "cuda":
+        print("device %s  (%s, %.1f GB)" % (device, torch.cuda.get_device_name(0),
+              torch.cuda.get_device_properties(0).total_memory / 1e9))
+    else:
+        print("device cpu  (no GPU used; --device auto finds one when it exists)")
     # --resume is what makes a rebuild a continuation rather than a new model. Without it the
     # old weights are simply overwritten, which is what this script did before it had the flag.
     if args.resume:
         prior = os.path.join(args.out, "model.pt")
         if not os.path.exists(prior):
             sys.exit("--resume needs %s" % prior)
-        model.load_state_dict(torch.load(prior, map_location="cpu"))
+        model.load_state_dict(torch.load(prior, map_location=device))
         print("resumed from %s" % prior)
 
     if args.lora:
@@ -339,6 +369,14 @@ def train(args):
     print("parameters {:,}  ({:.2f} MB at int8)".format(n, n / 1e6))
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.1)
 
+    # fp16 autocast is the difference between 8 and 65 TFLOPS on a T4. Off unless asked for:
+    # the scaled-gradient path is only exercised on CUDA, so it is not the default.
+    use_amp = bool(getattr(args, "amp", False)) and device.type == "cuda"
+    try:
+        scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    except (AttributeError, TypeError):
+        scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
+
     model.train()
     t0 = time.time()
     losses = []
@@ -347,15 +385,27 @@ def train(args):
             g["lr"] = lr_at(step, args.steps, args.lr)
         idx = np.random.randint(0, ntr, args.batch)
         xb, yb, mb = batch(ids, mask, args.seq, idx)
-        logits = model(xb)
-        loss_tok = F.cross_entropy(logits.reshape(-1, V), yb.reshape(-1), reduction="none")
-        denom = mb.reshape(-1).sum().clamp(min=1)
-        loss = (loss_tok * mb.reshape(-1)).sum() / denom
+        xb, yb, mb = xb.to(device), yb.to(device), mb.to(device)
+        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+            logits = model(xb)
+            loss_tok = F.cross_entropy(logits.reshape(-1, V), yb.reshape(-1), reduction="none")
+            denom = mb.reshape(-1).sum().clamp(min=1)
+            loss = (loss_tok * mb.reshape(-1)).sum() / denom
         opt.zero_grad(set_to_none=True)
-        loss.backward()
+        scaler.scale(loss).backward()
+        scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step()
+        scaler.step(opt)
+        scaler.update()
         losses.append(loss.item())
+        if args.ckpt_every and (step + 1) % args.ckpt_every == 0:
+            os.makedirs(args.out, exist_ok=True)
+            torch.save(model.state_dict(), os.path.join(args.out, "model.pt"))
+            json.dump({"steps": prior_steps + step + 1,
+                       "train_loss": round(float(np.mean(losses[-20:])), 4),
+                       "generated": time.strftime("%Y-%m-%d %H:%M")},
+                      open(os.path.join(args.out, "ckpt.json"), "w"), indent=1)
+            print("  checkpoint at step %d (%d total)" % (step + 1, prior_steps + step + 1))
         if step % max(1, args.steps // 10) == 0 or step == args.steps - 1:
             print("  step %4d  loss %.4f  lr %.2e  %.0fs" %
                   (step, loss.item(), opt.param_groups[0]["lr"], time.time() - t0))
@@ -368,7 +418,9 @@ def train(args):
             for i in range(0, min(nev, args.eval_limit), args.batch):
                 idx = np.arange(i, min(i + args.batch, nev))
                 ex, ey, em = batch(eids, emask, args.seq, idx)
-                lg = model(ex)
+                ex, ey, em = ex.to(device), ey.to(device), em.to(device)
+                with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+                    lg = model(ex)
                 l = F.cross_entropy(lg.reshape(-1, V), ey.reshape(-1), reduction="none")
                 tot += (l * em.reshape(-1)).sum().item()
                 den += em.reshape(-1).sum().item()
@@ -386,14 +438,8 @@ def train(args):
            "ff": args.ff, "seq": args.seq, "params": n}
     json.dump(cfg, open(os.path.join(args.out, "config.json"), "w"), indent=1)
     # steps must be the total the model has seen, not the length of this session: a resumed run
-    # that wrote its own step count made an 840-step model report 120
-    prior_steps = 0
-    prior_card = os.path.join(args.out, "card.json")
-    if args.resume and os.path.exists(prior_card):
-        try:
-            prior_steps = int(json.load(open(prior_card)).get("steps", 0))
-        except (ValueError, TypeError):
-            prior_steps = 0
+    # that wrote its own step count made an 840-step model report 120. prior_steps is read above,
+    # before the loop, because the checkpoint writer needs it too.
     card = {"model": "lm-" + args.model, "corpus": args.model,
             "steps": prior_steps + args.steps, "session_steps": args.steps,
             "batch": args.batch, "lr": args.lr, "params": n,
@@ -422,9 +468,9 @@ def export_int8(model, path):
     out = {}
     for name, p in model.state_dict().items():
         if p.dtype != torch.float32 or p.dim() < 2:
-            out[name.replace(".", "/")] = p.numpy().astype(np.float32)
+            out[name.replace(".", "/")] = p.detach().cpu().numpy().astype(np.float32)
             continue
-        w = p.detach()
+        w = p.detach().float().cpu()
         scale = w.abs().amax(dim=1, keepdim=True).clamp(min=1e-8) / 127.0
         q = torch.round(w / scale).clamp(-127, 127).to(torch.int8)
         out[name.replace(".", "/")] = q.numpy()
@@ -479,8 +525,19 @@ if __name__ == "__main__":
     ap.add_argument("--tokenizer", default="bytes", choices=["bytes", "bpe"])
     ap.add_argument("--bpe", default=None)
     ap.add_argument("--run")
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
+                    help="auto uses a GPU when torch sees one, cpu forces the host")
+    ap.add_argument("--amp", action="store_true",
+                    help="fp16 autocast on CUDA; off by default")
+    ap.add_argument("--ckpt-every", type=int, default=0,
+                    help="write model.pt and ckpt.json every N steps; 0 is only at the end")
     ap.add_argument("--generate", default=None)
     a = ap.parse_args()
+    # --seed was declared and never applied, so batch order came from numpy's unseeded global RNG
+    # and two runs of the same command disagreed. Seeding here is what makes the flag mean
+    # anything, and what makes a resumed run continue the same stream.
+    np.random.seed(a.seed)
+    torch.manual_seed(a.seed)
     if a.run and a.generate:
         print(generate(a.run, a.generate))
     elif a.corpus and a.out:

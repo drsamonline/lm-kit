@@ -106,6 +106,9 @@ lm-train — train one small model from a harvested corpus.
 | `--tokenizer` | default `"bytes"` |  |
 | `--bpe` | default `None` |  |
 | `--run` | flag |  |
+| `--device` | default `"auto"` | auto uses a GPU when torch sees one, cpu forces the host |
+| `--amp` | store_true | fp16 autocast on CUDA; off by default |
+| `--ckpt-every` | `int` default `0` | write model.pt and ckpt.json every N steps; 0 is only at the end |
 | `--generate` | default `None` |  |
 
 | function | arguments | returns |
@@ -118,6 +121,7 @@ lm-train — train one small model from a harvested corpus.
 | `apply_rope` | `x, cos, sin` |  |
 | `add_lora` | `model, r, alpha=16` | Wrap every attention and MLP projection. Embeddings and norms stay as they are. |
 | `lr_at` | `step, total, base, warm=50` |  |
+| `pick_device` | `requested` | --device auto is cuda when there is one, cpu otherwise. |
 | `train` | `args` |  |
 | `corpus_hash` | `corpus, model` |  |
 | `export_int8` | `model, path` | Per-output-channel int8 quantisation. The first step of the size ladder. |

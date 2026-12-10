@@ -190,7 +190,7 @@ The `act` model reached `json_valid` 1.000 at 600 steps and 0.313 field accuracy
 separates a demo from a result.
 
 The harness is ready and the models are not. That is the honest state, and it is the argument for
-the GPU-week rather than against the design.
+the production run rather than against the design.
 
 ## Where the kernel spends its time
 

@@ -48,7 +48,7 @@ own key through `sui` or `ai-bridge` is heavy AI. This is the middle.
 | Evaluator | **working** — scores the task, carries intervals, fails a gate |
 | Kernel | **working** — C and WebAssembly, verified against PyTorch, applies adapters |
 | Demo model | **1.08 M params** — valid JSON every time, a third of fields right |
-| Production models | **not trained** — capacity-limited on CPU, needs a GPU-week |
+| Production models | **not trained** — 3–15 GPU-hours per run on one T4 (see the dossier) |
 
 ## Quickstart
 
@@ -66,6 +66,7 @@ python3 tools/lm-bpe.py stats --bpe bpe-act.json --corpus ../corpus --model act
 # 3. train (CPU is enough to prove the pipeline; a GPU is needed to ship)
 python3 tools/lm-train.py --corpus ../corpus --model act --out ../run \
         --tokenizer bpe --bpe bpe-act.json --steps 180 --batch 4
+#    --device auto takes a GPU when torch sees one; --amp adds fp16 autocast on CUDA
 
 # 4. sample
 python3 tools/lm-train.py --run ../run --generate "Job postings from 185 sources"
@@ -85,6 +86,20 @@ python3 tools/lm-train.py --corpus docs/sample --model act --out /tmp/run \
         --tokenizer bpe --bpe /tmp/bpe.json --steps 120 --batch 2
 python3 tools/lm-eval.py --run /tmp/run --corpus docs/sample --model act --limit 10
 ```
+
+## Training on a GPU
+
+`--device auto` takes a GPU when torch sees one. On Kaggle's free tier that is a T4 x2 with a
+30-hour weekly quota, and one epoch of `rep` is minutes, not days.
+
+```bash
+python3 tools/lm-train.py --corpus ../corpus --model rep --out ../run-rep \
+        --tokenizer bpe --bpe bpe-rep.json --steps 4718 --batch 16 \
+        --ckpt-every 1000 --device auto
+```
+
+`docs/KAGGLE.md` has the quotas, the session limits and the resume procedure;
+`notebooks/lm-kit-kaggle.ipynb` is the whole pipeline as a notebook you upload and run.
 
 ## What it produced
 
@@ -122,7 +137,7 @@ Read the per-token row and BPE looks three times worse. Divide by characters per
 2.7% better. The generated text settles it: the byte model produces `"cat": "Bungorincdinaly"` and
 the BPE model produces `"cat": "Games & Comics"`. The format is learned; the vocabulary is not.
 That is the right result for 1.5 M parameters and three CPU minutes, and it is what the 22 M model
-and a GPU-week closes.
+and a few GPU-hours closes.
 
 ## The kernel
 

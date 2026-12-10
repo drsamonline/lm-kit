@@ -34,8 +34,8 @@ The shape is right and the content is wrong. It learned that an answer is a JSON
 `api`, `auth`, `cat`, `cors` and `https`, in that order, quoted the way JSON quotes — and it has not
 learned a single API name. That is exactly what 1.08 M parameters and three CPU minutes buy, and it
 is worth stating plainly rather than showing a cherry-picked sample: **the format is learned, the
-vocabulary is not.** The 20 M model with a 10,240-token BPE and a GPU-week is what closes that gap,
-and this run is the evidence that everything around the gap already works.
+vocabulary is not.** The 20 M model with a 10,240-token BPE and a few GPU-hours is what closes that
+gap, and this run is the evidence that everything around the gap already works.
 
 ## What is actually correct here
 

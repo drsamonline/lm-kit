@@ -7,6 +7,23 @@ first tag since v0.2.0 and it covers everything in between.
 
 ## Unreleased
 
+**The trainer could not see a GPU, and the compute figure was a placeholder.** `--device` did not
+exist: the model, the batches and the RoPE buffers were all built on the CPU, so a rented GPU sat
+idle beside a working training loop. It exists now, with `--amp` for fp16 on CUDA, `--ckpt-every`
+for sessions that get killed, and `--resume` reading whichever of `card.json` or `ckpt.json` is
+further along.
+
+Two bugs fell out of testing it. `--seed` was declared and never applied, so batch order came from
+numpy's unseeded global RNG and two runs of the same command disagreed; it is seeded now, and two
+runs produce byte-identical `model.npz`. And `export_int8` assumed host tensors, which would have
+failed on a model trained on a GPU.
+
+The dossier said one GPU-week per core model. Nobody measured that: 22 M parameters over 78 M
+tokens is 1.03 × 10¹⁶ FLOPs, which is 3–15 GPU-hours on a T4 — and the 4,096 BPE stream is smaller
+again, 75,496 blocks, 4,718 steps per epoch at batch 16. A week survives as a development budget,
+not as the cost of a run. `docs/KAGGLE.md` and `notebooks/lm-kit-kaggle.ipynb` are the free-tier
+path to actually spending it.
+
 **The loop ran against the live fleet, unattended.** Thirty-four repositories changed in a day and
 one is new (`INDIA`, three.js monuments — not a corpus source). Re-cloning the ten sources that feed
 the corpora and re-harvesting found one model out of nine drifted:

@@ -29,7 +29,8 @@ and what is still open.
 
 **Status in one line.** The analysis is complete, the family is decided, the harvester and the
 trainer both work and have been run end to end, and the kernel runs the model without Python.
-Nothing has been trained at production size, because that needs a GPU-week per model.
+Nothing has been trained at production size. A single production run is **3–15 GPU-hours on one
+T4**, not the GPU-week this line used to claim — see §15 for the arithmetic and its assumptions.
 
 ## 2. How the fleet was read
 
@@ -350,7 +351,45 @@ Kept deliberately, because each one changed a number or a design.
 | clinical overreach | IDs only; repertory-kit scores; the boundary travels with the weights |
 | automation blast radius | 5 of 969 tools are flagged dangerous and blocked without confirmation |
 | model rot | the update loop, with a red gate that stops a ship |
-| compute | one GPU-week per core model; each earns its week |
+| compute | one GPU-week was the placeholder; a single run is 3–15 GPU-hours, see below |
+
+### What a production run actually costs
+
+"One GPU-week per core model" was a planning placeholder, not a measurement — no run in this
+repository produced it. The arithmetic for the run this dossier specifies is much smaller.
+
+The target is 22 M parameters over 78 M tokens, so one epoch is 6 × N × D ≈ 1.03 × 10¹⁶ FLOPs:
+
+| Hardware | Assumed efficiency | Per epoch | 10 epochs |
+|---|---|---|---|
+| T4, fp32 | 25% of 8.1 TFLOPS | 85 min | 14 h |
+| T4, fp16 autocast | 15% of 65 TFLOPS | 18 min | 2.9 h |
+| T4, fp16 autocast | 30% of 65 TFLOPS | 9 min | 1.5 h |
+| A100, bf16 | 30% of 312 TFLOPS | 1.8 min | 18 min |
+
+One production run is **3–15 GPU-hours on a single T4**, not 168. A GPU-week is 12–57× the compute
+a single run needs. It survives only as a *development* budget — several seeds, hyperparameter
+sweeps, the 10,240-token trilingual BPE retrain, the eval passes and the restarts a first real run
+always needs. It is not what the training step costs.
+
+Three caveats, because this is an estimate and not a measurement. It is 6ND arithmetic, not a
+measured step time. Small models run at low efficiency: at 22 M parameters the per-step overhead
+is a real fraction of the step, which is why the fp32 row is in the table at all. And the token
+budget is thin — 78 M tokens against 22 M parameters is 3.5 tokens per parameter, well under the
+~20 a model wants; feeding it properly (440 M tokens) roughly triples these numbers and is still
+under a day on a T4. The risk-table fallback — initialise from SmolLM2-135 M and distil — is the
+one route that genuinely approaches a GPU-week.
+
+The 78 M figure is the byte-level stream, so the table is an upper bound: at the 4,096-token BPE
+the `rep` corpus streams to 75,496 blocks — 19.3 M tokens of train, 1,534 blocks of eval — which is
+4,718 steps per epoch at batch 16. Measure it rather than trusting either number:
+
+```bash
+python3 tools/lm-train.py --corpus ../corpus --model rep --out ../run-rep \
+        --tokenizer bpe --bpe bpe-rep.json --steps 1 --batch 16
+```
+
+The first line it prints is the block count, and that is the number epochs are made of.
 
 ## 16. What exists
 
@@ -373,7 +412,7 @@ Kept deliberately, because each one changed a number or a design.
 
 | Order | Work | Blocked by | Effort |
 |---|---|---|---|
-| 1 | lm-rep at production size | one GPU-week | 1 week |
+| 1 | lm-rep at production size | 3–15 GPU-hours (§15) | 2 days |
 | 2 | the integer kernel and quad-interleaved layout | nothing; 533 tok/s is the number to beat | 2 weeks |
 | 3 | two more extractors (note, sky) | no labelled data exists for either | unknown |
 | 4 | ship lm-act | nothing; replaces qwen2.5:3b in production | 2 weeks |
