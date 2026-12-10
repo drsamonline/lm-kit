@@ -156,6 +156,48 @@
     }
    }
   },
+  "skill": {
+   "licence_skips": 0,
+   "pairs": 1610,
+   "skip_examples": [],
+   "skip_reasons": [],
+   "sources": {
+    "Samhati": 1610
+   },
+   "splits": {
+    "eval": {
+     "bytes": 18921,
+     "pairs": 39,
+     "sha256": "fba249e5d03391c1382b6667d0af9d078731ba014d843d069e25598cea69d619"
+    },
+    "train": {
+     "bytes": 744894,
+     "pairs": 1571,
+     "sha256": "9a70ac9bdc7f07e1946b92f111977b03e2c2ec48839c93831d7b82e87d8ed664"
+    }
+   }
+  },
+  "std": {
+   "licence_skips": 0,
+   "pairs": 246,
+   "skip_examples": [],
+   "skip_reasons": [],
+   "sources": {
+    "abhilekh": 246
+   },
+   "splits": {
+    "eval": {
+     "bytes": 6504,
+     "pairs": 19,
+     "sha256": "87fac75624e4511203b0316debefe71b7fd4e381c5a602e7fc39b76c0f945a07"
+    },
+    "train": {
+     "bytes": 77246,
+     "pairs": 227,
+     "sha256": "636120f0be6eb8a5de999c26b58751beb6165030006a860d53486b65ac1a5f14"
+    }
+   }
+  },
   "tutor": {
    "licence_skips": 0,
    "pairs": 392,

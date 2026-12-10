@@ -90,7 +90,7 @@ its output. Set **Visibility → Private** before the first run.
 
 ## Why a new repository does not change a model
 
-The corpus does not read the fleet. It reads ten named repositories, and one specific file inside
+The corpus does not read the fleet. It reads eleven named repositories, and one specific file inside
 each. Adding a repository — even a good one — changes nothing until an extractor exists that knows
 what to take from it.
 
@@ -106,6 +106,8 @@ what to take from it.
 | `knowledge` | `audit` | `index.json` |
 | `forge` | `audit` | `LEARNINGS.md` |
 | `ntet-homoeopathy-cbt` | `tutor` | `data/` |
+| `Samhati` | `skill` | `samhati/data/index.json`, 1,610 skills |
+| `abhilekh` | `std` | `docs/play/packs/*.pack.js`, 246 templates |
 
 Everything else in the fleet is context, not training data. That is deliberate: the harvester takes
 real records with their provenance, and never paraphrases, so a file it does not understand is a
@@ -119,23 +121,25 @@ So the question "are the models training on the latest repositories" has two dif
 python3 tools/corpus-drift.py --root ../src
 ```
 
-On 10 December 2026, with all ten sources freshly cloned, eight of nine models came back
+On 10 December 2026, with all eleven sources freshly cloned, nine of eleven models came back
 byte-identical and `audit` had moved 20 → 21 pairs, because `forge` and `knowledge` had changed.
 Pushing to a repository is not the same as changing the data a model reads.
 
 **Should the new repositories feed a model?** That is a new extractor, not a re-run. The December
-cohort — about 55 repositories — is apps, games, browsers and tooling. Of the seven I opened, their
-JSON is `package.json`, JSON Schema and app state, not training pairs. Two are worth a decision
-rather than a shrug:
+cohort — about 55 repositories — is mostly apps, games, browsers and tooling, and of the seven I
+opened their JSON was `package.json`, JSON Schema and app state. Two did hold real data, and both
+are now wired in:
 
-- `Samhati/samhati/data/index.json` — a skills index, 1,610 entries of `id`, `name`, `category`,
-  `description`, `tags`. That is the shape `act` and `forge` already learn from, and it is the
-  largest unclaimed corpus in the fleet.
-- `abhilekh/STATE.json` — a `standards` array of NABH and AYUSH accreditation standards. Real
-  domain data, but no model in the family wants it yet.
+- `Samhati/samhati/data/index.json` → the **`skill`** model, 1,610 pairs. A capability written in
+  prose in, the skill id, name, category and tags out. It is the shape `act` already learns from,
+  for work rather than for tools, and it doubled what `act` had in one file.
+- `abhilekh/docs/play/packs/*.pack.js` → the **`std`** model, 246 pairs. A document request in
+  (`Policy — Scope of Services and Admission`), and the standard that governs it out: code,
+  chapter, category, whether it is Core, and the objective elements it satisfies. Seven packs, NABH
+  hospitals 6th edition through to the NCH homoeopathy pack.
 
-Neither is wired in. Adding one is a design change — a new extractor and a new model in the family —
-not a rebuild.
+The packs are JavaScript, not JSON, because `fetch()` is blocked on `file://`. The harvester
+brace-matches the `PACK` literal and never evaluates it.
 
 ## Quota discipline
 

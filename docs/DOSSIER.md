@@ -117,6 +117,8 @@ inside a clinical app without pretending to be a clinician.
 | lm-tutor | question, answer, rationale | 34 M | 18 MB | ntet-homoeopathy-cbt, skills, Matneo |
 | lm-forge | idea → spec, or spec → patch | 60 M | 33 MB | KILN, app-builder, forge |
 | lm-audit | diff or log → findings and a verdict | 24 M | 13 MB | audit, forge, control-panel, every CI |
+| lm-skill | capability in prose → the skill that does it | 20 M | 11 MB | Samhati, skills, Matneo |
+| lm-std | document request → NABH or AYUSH standard, chapter, elements | 18 M | 10 MB | abhilekh, HCS, HMS |
 | lm-fleet | route and compose across the seven | 90 M | 48 MB | every app, as the single entry point |
 | 8 group deltas | one base, eight specialities | 3–6 M | 1.7–3.3 MB | lm-tag, lm-act-n, lm-clinic, lm-kid, lm-sky, lm-verse, lm-tale, lm-file |
 
@@ -395,7 +397,7 @@ The first line it prints is the block count, and that is the number epochs are m
 
 | Artifact | What it is |
 |---|---|
-| `tools/lm-corpus-harvest.py` | nine extractors, deterministic, licence-gated |
+| `tools/lm-corpus-harvest.py` | eleven extractors, deterministic, licence-gated |
 | `tools/lm-bpe.py` | BPE trainer and codec |
 | `tools/lm-train.py` | the trainer, masked loss, int8 export, model card |
 | `tools/lm-eval.py` | scores the output with bootstrap intervals and a gate |

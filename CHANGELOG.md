@@ -7,8 +7,23 @@ first tag since v0.2.0 and it covers everything in between.
 
 ## Unreleased
 
-**The corpus is current with its ten sources; the newest 55 repositories feed nothing.** All ten
-sources were re-cloned and re-harvested on 10 December. Eight of nine models came back
+**Two new models from the December cohort: `skill` and `std`.** The 55 new repositories were
+mostly apps, games and tooling, but two held real records, and both are now harvested:
+
+```
+skill       1610 pairs  capability in prose -> skill id, category, tags   (Samhati)
+std          246 pairs  document request -> NABH/AYUSH standard          (abhilekh)
+```
+
+The corpus is 505,017 pairs across eleven models. `skill` reads `Samhati/samhati/data/index.json`
+and is the same shape as `act` — a description routed to the thing that does it — for work rather
+than tools. `std` reads the seven `.pack.js` document packs in `abhilekh`, which are JavaScript
+because `fetch()` is blocked on `file://`; the harvester brace-matches the `PACK` literal and never
+evaluates it, and `repertory-boericke.pack.js` carries no PACK object so it is skipped rather than
+guessed at.
+
+**The corpus is current with its sources; the newest 55 repositories feed nothing on their own.** All
+sources were re-cloned and re-harvested on 10 December. Nine of eleven models came back
 byte-identical, which is the point: a repository can be pushed to without the data a model reads
 moving. One drifted —
 
@@ -17,12 +32,9 @@ same     act  book  file  forge  materia  rep  tutor  verse
 DRIFTED  audit    20 pairs -> 21    (knowledge 3 -> 4, forge 17)
 ```
 
-`models/corpus-manifest.json` now records 503,161 pairs across nine models. `docs/KAGGLE.md` gains
-the table of which repository feeds which model, and why the December cohort of ~55 new repositories
-changes none of them: their JSON is `package.json`, JSON Schema and app state, not training pairs.
-Two exceptions are named there rather than wired in — `Samhati`'s 1,610-entry skills index, which is
-the shape `act` already learns from, and `abhilekh`'s NABH standards. Both need an extractor, which
-is a design change and not a rebuild.
+`models/corpus-manifest.json` now records 505,017 pairs across eleven models. `docs/KAGGLE.md` gains
+the table of which repository feeds which model, and why the rest of the December cohort changes
+none of them: their JSON is `package.json`, JSON Schema and app state, not training pairs.
 
 **The trainer could not see a GPU, and the compute figure was a placeholder.** `--device` did not
 exist: the model, the batches and the RoPE buffers were all built on the CPU, so a rented GPU sat

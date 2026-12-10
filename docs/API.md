@@ -54,6 +54,8 @@ lm-corpus-harvest — turn the drsamonline repositories into training pairs.
 | `x_tutor` | `root, skip` | NTET: a question in, the key and its rationale out; a term in, its definition. |
 | `x_verse` | `root, skip` | Poets Studio: a word in, its ARPAbet pronunciation out. |
 | `x_file` | `root, skip` | Tools that act on files: a request in, the tool and its category out. |
+| `x_skill` | `root, skip` | A capability described in prose in, the skill that does it out. |
+| `x_std` | `root, skip` | A document request in, the accreditation standard that governs it out. |
 | `main` | `` |  |
 
 

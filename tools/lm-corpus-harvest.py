@@ -649,6 +649,102 @@ def x_file(root, skip):
         }
 
 
+def _pack_object(path):
+    """Read the PACK literal out of a .pack.js file.
+
+    The packs are JavaScript because fetch() is blocked on file://, but the literal inside them is
+    JSON. Brace-match it — never eval() a file out of a repository.
+    """
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return None
+    m = re.search(r"PACK\s*=\s*\{", text)
+    if not m:
+        return None
+    start = text.index("{", m.start())
+    depth, in_str, esc = 0, False, False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(text[start:i + 1])
+                    except ValueError:
+                        return None
+    return None
+
+
+def x_skill(root, skip):
+    """A capability described in prose in, the skill that does it out.
+
+    Samhati ships an index of the fleet's skills: id, name, category, description, tags. That is the
+    same shape as `act` — a description routed to the thing that does it — for work rather than for
+    tools, and it is the largest single source the fleet has written down about itself.
+    """
+    path = os.path.join(root, "Samhati", "samhati", "data", "index.json")
+    doc = load_json(path)
+    if not isinstance(doc, dict):
+        return
+    for s in doc.get("skills", []):
+        desc = clean(s.get("description", ""))
+        if len(desc) < 25:
+            continue
+        yield {
+            "input": desc,
+            "output": {"skill": s.get("id"), "name": s.get("name"),
+                       "category": s.get("category"),
+                       "tags": list(s.get("tags") or [])[:6]},
+            "source": "Samhati/samhati/data/index.json",
+            "meta": {"task": "route_to_skill"},
+        }
+
+
+def x_std(root, skip):
+    """A document request in, the accreditation standard that governs it out.
+
+    abhilekh ships seven document packs (NABH hospitals 6th edition, NABH SHCO, NABH AYUSH, NCH
+    homoeopathy, and the entry-level packs). Each template is a real document a hospital has to
+    hold, carrying its chapter, the objective elements it satisfies and whether it is Core.
+    """
+    base = os.path.join(root, "abhilekh", "docs", "play", "packs")
+    if not os.path.isdir(base):
+        return
+    for name in sorted(os.listdir(base)):
+        if not name.endswith(".pack.js"):
+            continue
+        pack = _pack_object(os.path.join(base, name))
+        if not isinstance(pack, dict):
+            continue
+        for t in pack.get("templates", []):
+            title = clean(t.get("title", ""))
+            if len(title) < 8:
+                continue
+            summary = clean(t.get("summary", ""))
+            yield {
+                "input": clean(title + (". " + summary if summary else "")),
+                "output": {"code": t.get("code"), "chapter": t.get("chapter"),
+                           "category": t.get("category"), "core": bool(t.get("core")),
+                           "elements": list(t.get("elements") or [])[:8],
+                           "standard": pack.get("id")},
+                "source": os.path.relpath(os.path.join(base, name), root),
+                "meta": {"task": "route_to_standard"},
+            }
+
+
 MODELS = {
     "rep": x_rep,
     "materia": x_materia,
@@ -659,6 +755,8 @@ MODELS = {
     "tutor": x_tutor,
     "verse": x_verse,
     "file": x_file,
+    "skill": x_skill,
+    "std": x_std,
 }
 
 

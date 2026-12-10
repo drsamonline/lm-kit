@@ -42,7 +42,7 @@ own key through `sui` or `ai-bridge` is heavy AI. This is the middle.
 |---|---|
 | Analysis | **complete** — 157 repositories, 73,426 files, 2,042,289 lines |
 | Model family | **decided** — eight core models, one shared base with low-rank deltas |
-| Corpus harvester | **working** — 503,159 pairs across nine models, deterministic |
+| Corpus harvester | **working** — 505,017 pairs across eleven models, deterministic |
 | Tokenizer | **working** — 4,096-token BPE, 3.29 characters per token |
 | Trainer | **working** — byte and BPE, masked loss, LoRA, resume, int8 export, model card |
 | Evaluator | **working** — scores the task, carries intervals, fails a gate |
@@ -109,10 +109,12 @@ verse     133309 pairs  word → ARPAbet pronunciation, from the CMU dictionary
 book        5502 pairs  prose → book, author, section
 act         2626 pairs  description → tool or API, with constraints
 materia     1709 pairs  proving paragraph → remedy
+skill       1610 pairs  capability in prose → skill id, category, tags
 tutor        392 pairs  question + options → key and rationale
+std          246 pairs  document request → NABH or AYUSH standard, chapter, elements
 forge         98 pairs  capability or pitch → KILN spec
 file          72 pairs  description → the file tool that does it
-audit         19 pairs  lesson or issue → guard, severity, status
+audit         21 pairs  lesson or issue → guard, severity, status
 ```
 
 The repertory corpus is the one that matters. Its 359,432 pairs stream to 305,920 blocks: 78 M
