@@ -4,7 +4,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="lm-kit — Small, schema-locked language models for the fleet — harvest the corpus, train a tiny transformer, export int8, ship it beside the app. Standard library only, no network, no key." width="100%">
+  <img src="assets/readme/card.svg" alt="lm-kit: Small, schema-locked language models for the fleet - harvest the corpus, train a tiny transformer, export int8, ship it beside the app. Standard library only, no network, no key." width="100%">
 </p>
 <!-- visual:end -->
 
