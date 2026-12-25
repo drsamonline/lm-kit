@@ -242,3 +242,11 @@ PolyForm Noncommercial 1.0.0 — free for personal use, commercial use requires 
 **Sponsor:** [GitHub Sponsors](https://github.com/sponsors/drsamonline) · [Ko-fi](https://ko-fi.com/matneo) · [PayPal](https://paypal.me/drsohilmomin?locale.x=en_GB&country.x=IN) · [books](https://www.amazon.com/stores/author/B08ZT331LY/allbooks) · UPI `drsohilboi@ybl` — free, offline, no account
 
 Nothing is gated behind it: no accounts, no tracking.
+
+## Tests
+
+`node test-node.js` runs the smoke suite and prints the total, which is the number this section states:
+
+```
+29 passed, 0 failed, 1 skipped
+```
